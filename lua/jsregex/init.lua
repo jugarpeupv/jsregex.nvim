@@ -287,9 +287,23 @@ function M.js_to_vim_regex(pattern)
         i = i + 1
       end
 
-    -- 6. Regular characters: pass through
+    -- 6. Regular characters: pass through, but escape characters that are
+    --    special in Vim's \v (very magic) mode but literal in JS regex.
+    --    In \v mode, ALL non-word characters are treated as metacharacters.
+    --    The following are special in \v but have no special meaning in JS:
+    --      =  synonym for ? (zero-or-one quantifier)
+    --      <  word-boundary start
+    --      >  word-boundary end
+    --      ~  matches last substitute string
+    --      &  same as \& (not special in JS outside replacement strings)
+    --      @  used for lookaround assertions (\@=, \@!, etc.)
+    --      %  prefix for non-capturing groups, special positions, etc.
     else
-      table.insert(result, ch)
+      if ch == "=" or ch == "<" or ch == ">" or ch == "~" or ch == "&" or ch == "@" or ch == "%" then
+        table.insert(result, "\\" .. ch)
+      else
+        table.insert(result, ch)
+      end
       i = i + 1
     end
   end

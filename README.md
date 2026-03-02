@@ -152,6 +152,20 @@ You can also test translations directly:
 :lua print(require("jsregex").js_to_vim_regex("(?<=@)\\w+"))
 ```
 
+### Running Tests
+
+Tests use [busted](https://lunarmodules.github.io/busted/), a Lua unit testing framework.
+
+1. Install busted via [LuaRocks](https://luarocks.org/):
+   ```sh
+   luarocks install busted
+   ```
+
+2. Run the tests from the project root:
+   ```sh
+   busted tests/
+   ```
+
 ## License
 
 MIT
