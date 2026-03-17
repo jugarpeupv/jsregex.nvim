@@ -72,8 +72,24 @@ describe("js_to_vim_regex", function()
       assert.are.equal(V .. "a{3,5}", convert("a{3,5}"))
     end)
 
-    it("treats non-quantifier braces as literal", function()
-      assert.are.equal(V .. "{abc}", convert("{abc}"))
+    it("escapes non-quantifier braces", function()
+      assert.are.equal(V .. "\\{abc\\}", convert("{abc}"))
+    end)
+
+    it("escapes lone {", function()
+      assert.are.equal(V .. "\\{", convert("{"))
+    end)
+
+    it("escapes lone }", function()
+      assert.are.equal(V .. "\\}", convert("}"))
+    end)
+
+    it("escapes empty braces {}", function()
+      assert.are.equal(V .. "\\{\\}", convert("{}"))
+    end)
+
+    it("escapes braces in object-like literal", function()
+      assert.are.equal(V .. "import \\{ foo \\} from 'bar'", convert("import { foo } from 'bar'"))
     end)
   end)
 
@@ -354,7 +370,7 @@ describe("js_to_vim_regex", function()
 
     it("handles arrow function pattern", function()
       local result = convert("\\w+\\s*=>\\s*{")
-      assert.are.equal(V .. "\\w+\\s*\\=\\>\\s*{", result)
+      assert.are.equal(V .. "\\w+\\s*\\=\\>\\s*\\{", result)
     end)
 
     it("handles CSS child selector", function()
@@ -447,12 +463,12 @@ describe("js_to_vim_regex", function()
     end)
 
     it("handles literal { when not a valid quantifier", function()
-      assert.are.equal(V .. "{", convert("{"))
-      assert.are.equal(V .. "{abc}", convert("{abc}"))
+      assert.are.equal(V .. "\\{", convert("{"))
+      assert.are.equal(V .. "\\{abc\\}", convert("{abc}"))
     end)
 
     it("handles unclosed {", function()
-      assert.are.equal(V .. "{3", convert("{3"))
+      assert.are.equal(V .. "\\{3", convert("{3"))
     end)
   end)
 

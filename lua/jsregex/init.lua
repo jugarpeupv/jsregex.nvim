@@ -278,12 +278,13 @@ function M.js_to_vim_regex(pattern)
           table.insert(result, pattern:sub(i, brace_end))
           i = brace_end + 1
         else
-          -- Not a quantifier, just a literal {
-          table.insert(result, ch)
+          -- Not a quantifier: escape { so Vim doesn't treat it as special
+          table.insert(result, "\\{")
           i = i + 1
         end
       else
-        table.insert(result, ch)
+        -- No closing } found: escape the lone {
+        table.insert(result, "\\{")
         i = i + 1
       end
 
@@ -298,8 +299,9 @@ function M.js_to_vim_regex(pattern)
     --      &  same as \& (not special in JS outside replacement strings)
     --      @  used for lookaround assertions (\@=, \@!, etc.)
     --      %  prefix for non-capturing groups, special positions, etc.
+    --      }  closes a quantifier block (literal { is handled in branch 5)
     else
-      if ch == "=" or ch == "<" or ch == ">" or ch == "~" or ch == "&" or ch == "@" or ch == "%" then
+      if ch == "=" or ch == "<" or ch == ">" or ch == "~" or ch == "&" or ch == "@" or ch == "%" or ch == "}" then
         table.insert(result, "\\" .. ch)
       else
         table.insert(result, ch)
@@ -333,9 +335,15 @@ function M.find_matches(pattern)
   -- We use pcall because the pattern might still be invalid in Vim's engine
   local ok, err = pcall(vim.cmd, "normal! n")
   if not ok then
+    local err_str = tostring(err)
+    -- E486 means no match was found — not an error in the pattern itself
+    if err_str:find("E486") then
+      vim.notify("No matches found: " .. pattern, vim.log.levels.WARN)
+      return
+    end
     vim.fn.setreg("/", "")
     vim.notify(
-      "Invalid pattern: " .. pattern .. "\n" .. tostring(err),
+      "Invalid pattern: " .. pattern .. "\n" .. err_str,
       vim.log.levels.ERROR
     )
     return
